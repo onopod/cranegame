@@ -1,11 +1,8 @@
 <!DOCTYPE html>
 <html lang="ja">
 <body>
-  <h3>👀 Viewer - Dual Camera</h3>
-  <div style="display:flex; gap:10px;">
-    <video id="view1" autoplay playsinline></video>
-    <video id="view2" autoplay playsinline></video>
-  </div>
+  <h3>👀 Viewer</h3>
+  <video id="video" autoplay playsinline></video>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
@@ -14,20 +11,14 @@
       iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
     });
 
-    const v1 = document.getElementById("view1");
-    const v2 = document.getElementById("view2");
-
-    const receivedStreams = [];
+    const video = document.getElementById("video");
 
     pc.ontrack = (event) => {
-      if (!receivedStreams.includes(event.streams[0])) {
-        receivedStreams.push(event.streams[0]);
-        if (v1.srcObject === null) {
-          v1.srcObject = event.streams[0];
-        } else if (v2.srcObject === null) {
-          v2.srcObject = event.streams[0];
-        }
-      }
+      video.srcObject = event.streams[0];
+    };
+
+    pc.onicecandidate = (event) => {
+      if (event.candidate) socket.emit("candidate", null, event.candidate);
     };
 
     socket.emit("watcher");
@@ -42,8 +33,6 @@
     socket.on("candidate", (id, candidate) =>
       pc.addIceCandidate(new RTCIceCandidate(candidate))
     );
-
-    pc.onicecandidate = e => e.candidate && socket.emit("candidate", null, e.candidate);
   </script>
 </body>
 </html>
